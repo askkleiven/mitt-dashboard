@@ -164,7 +164,7 @@ export function VoiceAsk({ goSettings }: { goSettings: () => void }) {
 
   return (
     <>
-      <div className="group fixed bottom-6 right-6 z-40 flex items-center">
+      <div className="group fixed bottom-[calc(88px+env(safe-area-inset-bottom))] right-4 z-40 flex items-center lg:bottom-6 lg:right-6">
         <span className="pointer-events-none mr-3 translate-x-2 rounded-full border border-white/10 bg-[#14111c]/90 px-3.5 py-1.5 text-[12px] font-medium text-white/85 opacity-0 shadow-xl backdrop-blur-xl transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100">
           {open ? 'Close' : <>Ask {name} <kbd className="ml-1 rounded bg-white/10 px-1 text-[10px] text-white/50">Ctrl J</kbd></>}
         </span>
@@ -180,7 +180,7 @@ export function VoiceAsk({ goSettings }: { goSettings: () => void }) {
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.97 }} transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-            className="glass glass-strong fixed bottom-[92px] right-6 z-40 flex max-h-[70vh] w-[440px] flex-col !bg-[#120f18]/[0.97] p-5">
+            className="glass glass-strong fixed inset-x-3 bottom-[calc(156px+env(safe-area-inset-bottom))] z-40 flex max-h-[calc(100dvh-200px)] flex-col !bg-[#120f18]/[0.97] p-4 sm:p-5 lg:inset-x-auto lg:bottom-[92px] lg:right-6 lg:max-h-[70vh] lg:w-[440px]">
             <div className="flex items-center gap-2">
               <div className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">{name}{ready ? <span className="normal-case tracking-normal text-white/35"> · {d.claude.activeModel}</span> : null}</div>
               <div className="ml-auto flex gap-1">

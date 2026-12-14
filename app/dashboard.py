@@ -408,6 +408,12 @@ class Handler(BaseHTTPRequestHandler):
                 with open(full, "rb") as f:
                     return self.send(200, f.read(), MIME.get(os.path.splitext(name)[1], "application/octet-stream"),
                                      {"Cache-Control": "max-age=31536000"})
+        if u.path in ("/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"):
+            full = os.path.join(WEB, u.path[1:])
+            if os.path.isfile(full):
+                with open(full, "rb") as f:
+                    ctype = "application/manifest+json" if u.path.endswith(".webmanifest") else "image/png"
+                    return self.send(200, f.read(), ctype)
         if u.path == "/api/state":
             return self.send(200, self.state())
         if u.path == "/api/update":

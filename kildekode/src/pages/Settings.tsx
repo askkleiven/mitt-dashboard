@@ -7,6 +7,7 @@ import { BLURS, TINTS, useTheme, type BlurLevel, type Tint } from '../lib/theme'
 import { CardTitle, Glass } from '../components/Glass'
 import { JarvisOrb } from '../components/Orb'
 import { UpdateCard } from '../components/Update'
+import { WEB } from '../lib/env'
 
 const SWATCH: Record<Tint, string> = {
   neutral: 'from-zinc-200 to-zinc-500', blue: 'from-sky-300 to-blue-600', purple: 'from-violet-300 to-purple-600',
@@ -49,14 +50,14 @@ export function Settings() {
           <input className="field mt-1.5" value={t.name} onChange={(e) => t.setName(e.target.value.slice(0, 40))} placeholder="Your name" />
         </Glass>
         <VoiceSettings />
-        <UpdateCard />
+        {!WEB && <UpdateCard />}
       </div>
 
       <div className="col-span-12 space-y-5 xl:col-span-6">
         <ClaudeSettings />
         <Glass hover={false} delay={0.15} className="p-6">
           <CardTitle icon={<KeyRound size={15} />}>Google (YouTube, Gmail, Calendar)</CardTitle>
-          {!g.backend ? <p className="text-[12.5px] text-white/55">Start the app with “Start Dashboard.bat” to connect Google.</p> : (
+          {WEB ? <WebGoogle /> : !g.backend ? <p className="text-[12.5px] text-white/55">Start the app with “Start Dashboard.bat” to connect Google.</p> : (
             <>
               <div className="chip rounded-2xl p-3.5 text-[12.5px]">
                 {!g.client ? 'No key file yet. Choose the client_secret_….json file from Google Cloud (Desktop app).'
@@ -126,7 +127,7 @@ function ClaudeSettings() {
     <>
       <Glass hover={false} delay={0.12} className="p-6">
         <CardTitle icon={<JarvisOrb size={22} />} right={<span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${c.ready ? 'bg-emerald-400/10 text-emerald-300 ring-emerald-300/20' : 'bg-amber-300/10 text-amber-200 ring-amber-200/20'}`}>{c.ready ? `Using ${c.activeModel}` : 'Needs a key'}</span>}>JARVIS</CardTitle>
-        <div className="text-[12px] text-white/50">Brain</div>
+        {!WEB && <><div className="text-[12px] text-white/50">Brain</div>
         <div className="chip relative mt-1.5 grid grid-cols-3 rounded-2xl p-1">
           {BRAINS.map((b) => (
             <button key={b.id} onClick={() => d.actions.setBrain(b.id)} className="relative rounded-xl px-2 py-2 text-center">
@@ -135,7 +136,8 @@ function ClaudeSettings() {
               <span className="relative block text-[10.5px] text-white/45">{b.sub}</span>
             </button>
           ))}
-        </div>
+        </div></>}
+        {WEB && <p className="text-[12.5px] leading-relaxed text-white/55">On the phone {c.name || 'JARVIS'} thinks with Google Gemini, straight from this phone. Paste your Gemini key below.</p>}
         <PersonaEditor />
       </Glass>
 
@@ -152,10 +154,10 @@ function ClaudeSettings() {
             </select>
           </>
         )}
-        <p className="mt-3 text-[11.5px] leading-relaxed text-white/45">Get a key at aistudio.google.com/apikey (see “GUIDE - koble til Gemini.txt”). Google requires you to be 18+. In Norway/EU Google’s terms allow only the paid tier, which costs very little for a dashboard like this. The key is stored only on this PC.</p>
+        <p className="mt-3 text-[11.5px] leading-relaxed text-white/45">Get a key at aistudio.google.com/apikey{WEB ? '' : ' (see “GUIDE - koble til Gemini.txt”)'}. Google requires you to be 18+. In Norway/EU Google’s terms allow only the paid tier, which costs very little for a dashboard like this. {WEB ? 'The key is stored only on this phone, and is sent only to Google.' : 'The key is stored only on this PC.'}</p>
       </Glass>
 
-      <Glass hover={false} delay={0.16} className="p-6">
+      {!WEB && <Glass hover={false} delay={0.16} className="p-6">
         <CardTitle icon={<span className="text-[15px] font-bold text-orange-300">C</span>} right={c.active === 'claude' ? <span className="text-[11px] text-white/45">active</span> : undefined}>Claude (Anthropic)</CardTitle>
         {c.importError ? <p className="text-[12.5px] text-rose-200">The Claude library is missing in the app folder. Unzip the whole zip file again. ({c.importError})</p> : (
           <>
@@ -168,7 +170,7 @@ function ClaudeSettings() {
             <p className="mt-3 text-[11.5px] leading-relaxed text-white/45">Get a key at console.anthropic.com → API Keys (18+, paid per use, separate from a Claude.ai subscription). The key is stored only on this PC.</p>
           </>
         )}
-      </Glass>
+      </Glass>}
     </>
   )
 }
@@ -187,7 +189,7 @@ function PersonaEditor() {
           <label className="block text-[12px] text-white/50">Assistant name</label>
           <input className="field mt-1.5" value={name} maxLength={30} onChange={(e) => { setName(e.target.value); setSaved(false) }} />
         </div>
-        <div className="flex-1 pb-2.5 text-right text-[11px] text-white/40">{c.defaultPersona ? 'Default personality' : 'Custom personality'}</div>
+        <div className="hidden flex-1 pb-2.5 text-right sm:block text-[11px] text-white/40">{c.defaultPersona ? 'Default personality' : 'Custom personality'}</div>
       </div>
       <label className="mt-3 block text-[12px] text-white/50">Personality / system prompt</label>
       <textarea className="field scroll-area mt-1.5 h-44 resize-y font-mono !text-[11.5px] leading-relaxed" value={text} maxLength={20000}
@@ -196,7 +198,7 @@ function PersonaEditor() {
         <button disabled={!dirty} onClick={async () => { await d.actions.setPersona({ persona: text, name }); setSaved(true) }}
           className="rounded-full bg-gradient-to-r from-violet-400 to-rose-500 px-4 py-1.5 text-[12.5px] font-semibold disabled:opacity-40">{saved && !dirty ? 'Saved ✓' : 'Save'}</button>
         {!c.defaultPersona && <button onClick={() => d.actions.setPersona({ reset: true })} className="chip rounded-full px-4 py-1.5 text-[12.5px] hover:bg-white/15">Reset to default</button>}
-        <span className="ml-auto text-[11px] text-white/35">Applies to new messages. Dashboard info is still added automatically.</span>
+        <span className="ml-auto hidden text-[11px] text-white/35 sm:inline">Applies to new messages. Dashboard info is still added automatically.</span>
       </div>
     </div>
   )
@@ -242,7 +244,7 @@ function VoiceSettings() {
         </label>
       </div>
       <p className="mt-4 text-[11.5px] leading-relaxed text-white/45">
-        {SpeechRec ? 'Press the round button at the bottom right (or Ctrl+J), speak, and he answers out loud. The first time, allow the microphone. Speech recognition in Edge/Chrome is done by Microsoft/Google online; nothing is saved by the dashboard.' : 'This browser can\u2019t recognise speech, so you type the question instead. Edge or Chrome can.'}
+        {SpeechRec ? (WEB ? 'Press the round button, speak, and he answers out loud. The first time, allow the microphone. Speech recognition is done online by Apple/Google; nothing is saved by the dashboard.' : 'Press the round button at the bottom right (or Ctrl+J), speak, and he answers out loud. The first time, allow the microphone. Speech recognition in Edge/Chrome is done by Microsoft/Google online; nothing is saved by the dashboard.') : 'This browser can\u2019t recognise speech, so you type the question instead.'}
         {!list.length && voices.length > 0 && p.lang === 'nb-NO' && ' No Norwegian voice is installed, so answers are read with a default voice. Edge has “Microsoft Pernille/Finn Online” built in.'}
       </p>
     </Glass>
@@ -258,5 +260,33 @@ function GeminiTest() {
         className="chip rounded-full px-4 py-2 text-[12.5px] font-semibold hover:bg-white/15 disabled:opacity-50">{busy ? 'Testing…' : 'Test connection'}</button>
       {res && <span className={`text-[12px] ${res.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{res.melding}</span>}
     </div>
+  )
+}
+
+function WebGoogle() {
+  const d = useDash(), g = d.google
+  const [cid, setCid] = useState('')
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  return (
+    <>
+      <div className="chip rounded-2xl p-3.5 text-[12.5px]">
+        {!g.client ? 'Optional. Paste the Client ID of a “Web application” OAuth client from Google Cloud to see your real YouTube, Gmail and Calendar here.'
+          : !g.loggedIn ? 'Client ID saved. Press “Log in with Google”.'
+          : <div className="flex flex-wrap gap-3">{(['youtube', 'gmail', 'calendar'] as const).map((k) => <span key={k} className={g.access[k] ? 'text-emerald-300' : 'text-rose-300'}>{g.access[k] ? '✓' : '✕'} {k === 'youtube' ? 'YouTube' : k === 'gmail' ? 'Gmail' : 'Calendar'}</span>)}</div>}
+      </div>
+      {!g.client && (
+        <form className="mt-3 flex gap-2" onSubmit={async (e) => { e.preventDefault(); setMsg(null); try { await d.actions.uploadClient(cid.trim()); setCid(''); setMsg({ ok: true, text: 'Client ID saved ✓' }) } catch (x) { setMsg({ ok: false, text: (x as Error).message }) } }}>
+          <input className="field" spellCheck={false} autoComplete="off" placeholder="…apps.googleusercontent.com" value={cid} onChange={(e) => setCid(e.target.value)} />
+          <button disabled={!cid.trim()} className="shrink-0 rounded-full bg-gradient-to-r from-violet-400 to-rose-500 px-5 text-[13px] font-semibold disabled:opacity-50">Save</button>
+        </form>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2.5">
+        {g.client && <button onClick={async () => { setMsg(null); try { await d.actions.login(); setMsg({ ok: true, text: 'Connected ✓ Data arrives in a few seconds.' }) } catch (x) { setMsg({ ok: false, text: (x as Error).message }) } }} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-400 to-rose-600 px-4 py-2 text-[13px] font-semibold"><LogIn size={15} />{g.loggedIn ? 'Log in again' : 'Log in with Google'}</button>}
+        {g.loggedIn && <button onClick={() => d.actions.logout()} className="chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold hover:bg-white/15"><LogOut size={15} />Log out</button>}
+        {g.client && !g.loggedIn && <button onClick={async () => { localStorage.removeItem('gdw.clientId'); await d.actions.refresh() }} className="chip rounded-full px-4 py-2 text-[13px] hover:bg-white/15">Change Client ID</button>}
+      </div>
+      {msg && <p className={`mt-3 text-[12px] ${msg.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{msg.text}</p>}
+      <p className="mt-4 text-[11.5px] leading-relaxed text-white/45">Read-only access. You never type a password in this app — login happens at Google. Google lets the phone stay signed in for about an hour at a time, then you press “Log in again”. Everything is stored only on this phone.</p>
+    </>
   )
 }

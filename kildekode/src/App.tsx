@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Plus, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Sidebar, ALL_PAGES, type Page } from './components/Sidebar'
+import { Sidebar, MobileNav, ALL_PAGES, type Page } from './components/Sidebar'
 import { useDash } from './lib/data'
 import { TINTS, useTheme } from './lib/theme'
 import { isoDay, marketOpen, tzParts } from './lib/format'
@@ -44,11 +44,11 @@ function TopBar({ page, go }: { page: Page; go: (p: Page) => void }) {
   const [spin, setSpin] = useState(false)
   const title = page === 'dashboard' ? `${greet}${name ? ', ' + name : ''}` : ALL_PAGES.find((p) => p.id === page)?.label
   return (
-    <div className="mb-6 flex items-end gap-4">
+    <div className="mb-5 flex flex-wrap items-end gap-x-4 gap-y-3 lg:mb-6">
       <div>
         <AnimatePresence mode="wait">
           <motion.h1 key={title} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }}
-            className="text-[30px] font-semibold tracking-[-0.03em]">{title}</motion.h1>
+            className="text-[25px] font-semibold tracking-[-0.03em] lg:text-[30px]">{title}</motion.h1>
         </AnimatePresence>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-white/60">
           <span>{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span><span className="text-white/25">·</span>
@@ -57,7 +57,7 @@ function TopBar({ page, go }: { page: Page; go: (p: Page) => void }) {
           <span className="inline-flex items-center gap-1.5"><span className={`h-1.5 w-1.5 rounded-full ${nyse ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-white/30'}`} />NYSE {nyse ? 'open' : 'closed'}</span>
         </div>
       </div>
-      <div className="ml-auto flex gap-2.5">
+      <div className="ml-auto flex gap-2.5 max-sm:hidden">
         <UpdatePill />
         <motion.button whileTap={{ scale: 0.95 }} onClick={async () => { setSpin(true); await d.actions.refresh().catch(() => {}); setTimeout(() => setSpin(false), 1200) }}
           className="glass inline-flex items-center gap-2 !rounded-full px-4 py-2 text-[13px] font-medium hover:bg-white/10">
@@ -91,9 +91,9 @@ export default function App() {
   return (
     <OneDriveProvider>
       <Background />
-      <div className="relative z-10 flex h-full gap-5 p-5">
+      <div className="relative z-10 flex h-full gap-5 p-3 pt-[max(12px,env(safe-area-inset-top))] lg:p-5">
         <Sidebar page={page} go={go} />
-        <main id="main" className="scroll-area min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-1 pb-28 pt-2">
+        <main id="main" className="scroll-area min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-1 pb-[calc(170px+env(safe-area-inset-bottom))] pt-2 lg:pb-28">
           <TopBar page={page} go={go} />
           {d.loading ? <Skeleton /> : (
             <AnimatePresence mode="wait">
@@ -104,6 +104,7 @@ export default function App() {
           )}
         </main>
       </div>
+      <MobileNav page={page} go={go} />
       <StockDetail />
       <VoiceAsk goSettings={() => go('settings')} />
     </OneDriveProvider>

@@ -6,6 +6,7 @@ import { CalendarCard, ClockCard, HeroCard, InboxCard, StocksCard, UploadsCard }
 import type { Page } from '../components/Sidebar'
 import { useUI } from '../lib/ui'
 import { OneDriveCard } from './OneDrive'
+import { WEB } from '../lib/env'
 
 export function Dashboard({ go }: { go: (p: Page) => void }) {
   const { yt, mail, stocks } = useDash()
@@ -26,8 +27,8 @@ export function Dashboard({ go }: { go: (p: Page) => void }) {
 
       <StocksCard go={go} delay={0.38} className="col-span-12 lg:col-span-6 2xl:col-span-4" />
       <InboxCard go={go} delay={0.42} className="col-span-12 lg:col-span-6 2xl:col-span-4" />
-      <OneDriveCard go={go} delay={0.44} className="col-span-12 lg:col-span-6 2xl:col-span-4" />
-      <UploadsCard go={go} delay={0.46} className="col-span-12 lg:col-span-6 2xl:col-span-12" />
+      {!WEB && <OneDriveCard go={go} delay={0.44} className="col-span-12 lg:col-span-6 2xl:col-span-4" />}
+      <UploadsCard go={go} delay={0.46} className={`col-span-12 lg:col-span-6 ${WEB ? '2xl:col-span-4' : '2xl:col-span-12'}`} />
     </div>
   )
 }

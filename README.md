@@ -9,6 +9,12 @@ Etter det oppdaterer appen seg selv fra dette repoet (grønn «Update»-knapp op
 Ingen nøkler, passord eller personlige data ligger i dette repoet. Alt slikt lagres bare på PC-en
 i `C:\Users\<deg>\.betyoucant`.
 
+## Mobilversjon
+`docs/` er mobilversjonen (samme app, bygget med `VITE_TARGET=web`) og publiseres med GitHub Pages:
+https://askkleiven.github.io/mitt-dashboard/ . Der snakker JARVIS med Gemini direkte fra telefonen, og
+Google-innlogging skjer med en «Web application»-klient. Nøkler lagres bare i telefonens nettleser.
+Bygg den med `cd kildekode && npm run build:web` (skriver til `docs/`).
+
 ## Slik publiseres en ny versjon
 1. Gjør endringene (React-kilden ligger i `kildekode/`, serveren i `app/`).
 2. Bygg nettsiden: `cd kildekode && npm ci && npm run build`, og kopier `dist/` til `app/web/`.

@@ -1,5 +1,5 @@
 {
-  "version": 10,
-  "name": "Versjon 10",
-  "notes": "- JARVIS blir ikke lenger stående på «thinking»: hvis Gemini ikke svarer, prøves en vanlig forespørsel, og ellers vises en tydelig feilmelding på norsk\n- Raskere svar fra Gemini (lav tenkemengde)\n- Ny knapp «Test connection» under Settings → Gemini\n- Feil skrives også i det svarte vinduet og i jarvis.log"
+  "version": 11,
+  "name": "Versjon 11",
+  "notes": "- Ny mobilversjon: https://askkleiven.github.io/mitt-dashboard/ (legg den på hjemskjermen)\n- Appen tilpasser seg små vinduer med en meny nederst\n- Små forbedringer i statistikkortene"
 }

@@ -1,0 +1,34 @@
+MOBILAPPEN (Mitt Dashboard på telefonen)
+=========================================
+
+Adresse: https://askkleiven.github.io/mitt-dashboard/
+Den virker overalt, også når PC-en er av. Ingenting må installeres fra App Store eller Google Play.
+
+1) LEGG DEN PÅ HJEMSKJERMEN
+   iPhone: åpne adressen i Safari -> Del-knappen (firkant med pil) -> "Legg til på Hjem-skjerm".
+   Android: åpne adressen i Chrome -> menyen (tre prikker) -> "Installer app" / "Legg til på startskjermen".
+   Nå åpnes den som en egen app i fullskjerm.
+
+2) KOBLE TIL JARVIS (Gemini)
+   - Lag eller kopier en nøkkel på aistudio.google.com/apikey (samme nøkkel som på PC-en går fint).
+   - I appen: More -> Settings -> Gemini (Google) -> lim inn nøkkelen -> Save.
+   - Trykk "Test connection". Står det "svarte på ... s ✓", er alt klart.
+   - Trykk den runde knappen nederst til høyre og snakk, eller skriv spørsmålet.
+   Nøkkelen lagres bare på telefonen og sendes bare til Google. Den havner aldri i GitHub.
+   Husk: Google krever 18+, og i Norge/EØS tillater vilkårene bare betalt nivå.
+
+3) (VALGFRITT) EKTE YOUTUBE, GMAIL OG KALENDER
+   Uten dette viser appen eksempeldata merket "DEMO".
+   a. Gå til console.cloud.google.com, velg samme prosjekt som for PC-appen.
+   b. APIs & Services -> Credentials -> Create credentials -> OAuth client ID.
+   c. Application type: "Web application". Navn: f.eks. "Dashboard mobil".
+   d. Under "Authorized JavaScript origins" legg til:  https://askkleiven.github.io
+      (ingen skråstrek på slutten, ingen redirect-URI trengs)
+   e. Create, og kopier "Client ID" (slutter på .apps.googleusercontent.com).
+   f. I appen: Settings -> Google -> lim inn Client ID -> Save -> "Log in with Google".
+   Tilgangen er bare lesing. Google holder deg innlogget i omtrent en time av gangen;
+   trykk "Log in again" når tallene slutter å oppdatere seg.
+
+HVA SOM BARE FINNES PÅ PC-EN
+   OneDrive, aksjegrafer med lysestaker, ekte aksjekurser og Claude som hjerne.
+   Kalenderhendelser du lager på telefonen lagres på telefonen.

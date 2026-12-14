@@ -109,3 +109,9 @@ input, select, textarea { color-scheme: dark; }
 .md th, .md td { border-bottom: 1px solid rgb(255 255 255 / .1); padding: .35em .5em; text-align: left; }
 .md th { color: rgb(255 255 255 / .6); font-weight: 600; }
 .md blockquote { border-left: 3px solid rgb(251 113 133 / .6); padding-left: .8em; color: rgb(255 255 255 / .7); }
+
+/* phone: no rubber-band on the whole page, no grey tap flash, and no auto-zoom when a field is focused (iOS zooms below 16px) */
+html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+@media (max-width: 1023px) {
+  input:not([type=range]):not([type=checkbox]):not([type=file]), textarea, select { font-size: 16px !important; }
+}

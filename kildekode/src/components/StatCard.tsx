@@ -21,14 +21,14 @@ export function StatCard({ title, icon, value, format = (n) => fmt(n), change, c
           </span>
         )}
       </div>
-      <div className="mt-4 text-[34px] font-extrabold leading-none tracking-tight"><AnimatedNumber value={value} format={format} /></div>
-      <div className="mt-auto flex items-end gap-3 pt-4">
+      <div className="mt-4 text-[28px] font-extrabold sm:text-[34px] leading-none tracking-tight"><AnimatedNumber value={value} format={format} /></div>
+      <div className="mt-auto flex flex-col-reverse gap-2 pt-4 sm:flex-row sm:items-end sm:gap-3">
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-semibold">{title}{demo && <span className="ml-1.5 align-middle text-[9px] font-bold uppercase tracking-wider text-amber-200/70">demo</span>}</div>
+          <div className="truncate text-[13px] font-semibold">{title}{demo && <span className="ml-1.5 align-middle text-[9px] font-bold uppercase tracking-wider text-amber-200/70">demo</span>}</div>
           <div className={`truncate text-[11.5px] ${accent ? 'text-white/75' : 'text-white/60'}`}>{sub ?? changeLabel}</div>
         </div>
         {series && series.length > 1 && (
-          <div className="w-[110px] shrink-0"><Sparkline data={series} width={110} height={42} color={accent ? '#ffffff' : up ? '#34d399' : '#fb7185'} /></div>
+          <div className="w-full shrink-0 sm:w-[110px]"><Sparkline data={series} width={110} height={36} color={accent ? '#ffffff' : up ? '#34d399' : '#fb7185'} /></div>
         )}
       </div>
     </Glass>

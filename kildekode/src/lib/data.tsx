@@ -173,7 +173,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
     try { setSrv(await api('/api/state')); setBackend(true) } catch { setBackend(false) }
     finally { setLoading(false) }
   }, [])
-  useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t) }, [load])
+  useEffect(() => {
+    load(); const t = setInterval(load, 15000)
+    const on = () => load() // the phone version tells us when fresh Google data has arrived
+    window.addEventListener('gdw-update', on)
+    return () => { clearInterval(t); window.removeEventListener('gdw-update', on) }
+  }, [load])
 
   // demo prices tick so the page feels alive
   useEffect(() => {
@@ -225,7 +230,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (backend) { await api('/api/event/delete', { id }); await load() }
         else { const n = localEvents.filter((x) => x.id !== id); setLocalEvents(n); localStorage.setItem('gd.events', JSON.stringify(n)) }
       },
-      login: async () => { await api('/api/login', {}) },
+      login: async () => { await api('/api/login', {}); await load() },
       logout: async () => { await api('/api/logout', {}); await load() },
       uploadClient: async (text) => { await api('/api/client', text); await load() },
       saveTickers: async (t) => { await api('/api/settings', { aksjer: t }); await api('/api/refresh', {}); setTimeout(load, 3000) },
