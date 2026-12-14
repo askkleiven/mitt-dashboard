@@ -1,0 +1,39 @@
+JARVIS MED GOOGLE GEMINI
+========================
+
+JARVIS kan bruke Google Gemini i stedet for Claude. Du trenger bare en API-nokkel fra
+Google AI Studio. Ingen passord skrives inn i dashboardet.
+
+FOR DU BEGYNNER (viktig)
+- Google krever at du er 18 ar eller eldre for a bruke Gemini API.
+- Bor du i Norge (EOS) sier Googles vilkar at bare betalt versjon er lov for apper som dette.
+  Det koster svart lite: et sporsmal til JARVIS koster som regel bare noen fa ore.
+  Prisene star pa ai.google.dev/gemini-api/docs/pricing.
+- En skolekonto (Google Workspace for skole) kan vaere sperret for AI Studio.
+  Bruk da en vanlig Google-konto.
+
+1. HENT NOKKELEN (ca. 2 minutter)
+  1. Ga til  https://aistudio.google.com/apikey  og logg inn med Google-kontoen din.
+  2. Trykk "Create API key" (Lag API-nokkel). Velg et prosjekt eller la den lage et nytt.
+  3. Kopier nokkelen. Den starter med "AIza" eller "AQ.".
+     Ikke del den med noen, og ikke lim den inn i chatter eller e-post.
+  4. Koble til betaling hvis det trengs: i AI Studio, ga til "Billing" og folg stegene.
+     Far du feilmeldingen "gratisversjonen er ikke tilgjengelig der du er" i JARVIS,
+     er det dette som mangler.
+
+2. LIM DEN INN I DASHBOARDET
+  1. Apne Settings -> kortet "Gemini (Google)".
+  2. Lim inn nokkelen og trykk Save. Appen sjekker den og henter listen over modeller.
+  3. Under "JARVIS" -> Brain: velg "Gemini" (eller la sta pa "Auto":
+     da brukes Claude hvis du har Claude-nokkel, ellers Gemini).
+  4. Trykk den runde JARVIS-knappen nede til hoyre (eller Ctrl+J) og spor. Ferdig!
+
+GODT A VITE
+- Nokkelen lagres bare pa denne PC-en (C:\Users\<deg>\.betyoucant\gemini.json).
+  Den vises aldri pa nettsiden. Trykk "Remove" for a slette den.
+- Samme JARVIS-personlighet brukes for bade Gemini og Claude (Settings -> JARVIS).
+- Modell: appen velger en rask "Flash"-modell automatisk. Du kan bytte under Settings.
+- Far du "grensen er brukt opp": vent litt. Gemini har tak per minutt og per dag.
+- Far du "Fikk ikke kontakt med Google": skolenettet kan blokkere
+  generativelanguage.googleapis.com. Prov hjemme eller pa mobilnett.
+- Svar fra Gemini kan vaere feil. Sjekk viktige ting selv. Ingen investeringsrad.

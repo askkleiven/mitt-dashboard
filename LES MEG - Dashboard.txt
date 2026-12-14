@@ -1,0 +1,77 @@
+MITT DASHBOARD (Glassy-versjonen, v8)
+=====================================
+
+En personlig, glassaktig startside i eget vindu: Dashboard, Analytics (YouTube),
+Schedule (kalender), Markets (aksjer), Finance (bank - demo inntil videre), Media,
+Inbox (Gmail), OneDrive, Activity, Settings og Notifications. Klokke med Oslo og New York.
+
+STARTE (ingen installasjon)
+1. Hoyreklikk zip-filen -> "Pakk ut alle..." (f.eks. til Skrivebordet).
+2. Apne mappen "Dashboard" og dobbeltklikk "Start Dashboard.bat".
+   Sier Windows "Windows beskyttet PCen": trykk "Mer informasjon" -> "Kjor likevel".
+3. Dashboardet apnes som et eget vindu (Microsoft Edge i app-modus).
+   La det svarte vinduet sta apent; lukk det for a avslutte.
+
+DETTE VIRKER MED EN GANG
+- Klokke og tidssoner (Oslo og New York, med Oslo Bors / NYSE apen/stengt)
+- Egen kalender: trykk "New event" eller en dag i Schedule
+- Markets: ekte kurser fra Yahoo Finance (gratis, uten nokkel). Endre listen under Markets.
+  Trykk pa en aksje for detaljer: candlestick-graf (1D, 5D, 1M, 6M, 1Y, 5Y), volum,
+  glidende snitt (MA 20), 52-ukers spenn, volatilitet og mer.
+- Settings: velg glass-farge (Neutral, Blue, Purple, Emerald, Rose) og blur (Low/Medium/High),
+  og skriv navnet ditt for hilsenen.
+
+DEMO-DATA
+Det som ikke er koblet til ennå, viser realistiske eksempeltall med et lite
+"DEMO"-merke. Merket forsvinner nar ekte data kommer inn.
+
+JARVIS (CLAUDE ELLER GEMINI)
+Trykk den runde JARVIS-knappen nede til hoyre (eller Ctrl+J), eller skriv i sokefeltet
+oppe i menyen og trykk Enter. JARVIS trenger en "hjerne": enten Google Gemini eller Claude.
+Velg under Settings -> JARVIS -> Brain (Auto = Claude hvis du har Claude-nokkel, ellers Gemini).
+- Gemini: se "GUIDE - koble til Gemini.txt".
+- Claude: se "GUIDE - koble til Claude.txt".
+Begge krever at du er 18+, og nokkelen lagres bare pa denne PC-en.
+
+SPOR JARVIS (stemme eller tekst)
+- Den runde knappen nederst til hoyre er alltid synlig, og er na den eneste maten a sporre pa. Du kan ogsa trykke Ctrl+J.
+- Trykk, si sporsmalet, og JARVIS svarer med tekst OG stemme. Trykk firkanten for a stoppe.
+- Forste gang spor vinduet om lov til mikrofonen: trykk "Tillat".
+- Sprak: "NO" / "EN" i stemmevinduet, eller Settings -> Voice. Der velger du ogsa stemme
+  og fart, og kan teste stemmen. I Edge er "Microsoft Pernille/Finn Online" fine norske stemmer.
+- Virker ikke mikrofonen (f.eks. blokkert pa skole-PC), trykk "Type instead" og skriv.
+- Sokefeltet i menyen: skriv navnet pa en side for a ga dit, eller et sporsmal til JARVIS.
+- Talegjenkjenningen i Edge/Chrome gjores av Microsoft/Google over nettet.
+  Dashboardet lagrer ikke lyd.
+
+ONEDRIVE
+- Siden "OneDrive" og kortet "Recent in OneDrive" viser filene du sist har endret,
+  mapper, antall filer, storrelse og hvilke filer som bare ligger i skyen.
+- Ingen innlogging: appen leser OneDrive-mappen som allerede synkroniseres pa PC-en
+  (den med sky-ikonet i Utforsker). Er du logget inn i OneDrive i Windows, vises den automatisk.
+- Dobbeltklikk en fil for a apne den, eller trykk mappe-ikonet for "vis i mappe".
+- Appen bare LESER filnavn og datoer. Den endrer, laster opp eller sletter aldri noe.
+  Programfiler (.exe, .bat osv.) apnes aldri direkte, bare vises i mappen.
+- JARVIS far se navnene pa de nyeste filene nar "Sees dashboard" er pa, sa du kan spore
+  "hva jobbet jeg med i gar?".
+
+YOUTUBE, GMAIL OG GOOGLE KALENDER (en gang)
+Se "GUIDE - koble til Google.txt". Samme nokkelfil (client_secret ... .json) som i
+YouTube-statistikk. Har du allerede lastet den inn der, hentes den automatisk.
+
+OPPDATERINGER (nytt i v8)
+- Dashboardet sjekker selv om det finnes en ny versjon. Da dukker en gronn knapp
+  "Update to vX" opp oppe til hoyre. Trykk den, sa lastes oppdateringen ned,
+  installeres, og appen starter pa nytt av seg selv. Du trenger ikke laste ned zip-filer mer.
+- Innstillinger, kalender og nokler beholdes (de ligger i C:\Users\<deg>\.betyoucant).
+- Under Settings -> Updates kan du sjekke manuelt, eller installere fra en nedlastet
+  oppdateringsfil hvis du ikke har internett til GitHub.
+
+GODT A VITE
+- Starter du "Start Dashboard.bat" to ganger, apnes det samme dashboardet igjen
+  (innstillingene dine forsvinner ikke).
+- Bare LESETILGANG: appen kan ikke sende e-post, endre kalenderen eller laste opp videoer.
+- Passord skrives aldri inn i appen. Innloggingen skjer hos Google.
+- Finance viser demo-tall til banken kobles til senere (aldri med bank-passord/BankID i appen).
+- Alt lagres bare pa denne PC-en, i  C:\Users\<deg>\.betyoucant
+- Mappen "kildekode" er React-koden, bare hvis du vil endre designet selv.

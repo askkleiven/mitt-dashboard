@@ -1,0 +1,46 @@
+GUIDE: BRUKE CLAUDE INNE I DASHBOARDET (ca. 5 minutter)
+========================================================
+
+Claude i dashboardet bruker Anthropic sitt API med DIN EGEN API-nokkel.
+
+VIKTIG OM BETALING
+- API-et betales HELT SEPARAT fra et Claude.ai-abonnement (Pro/Max). Et abonnement
+  gir IKKE tilgang til API-et, og API-et krever ikke abonnement.
+- Du betaler per bruk (per "token" = biter av tekst). Et vanlig sporsmal koster
+  typisk fra under 1 ore til noen fa kroner, avhengig av modell og lengde.
+- Du ma kjope kreditt (forhandsbetaling) pa console.anthropic.com. Det krever betalingskort,
+  og du ma vaere 18 ar for a lage konto. Er du under 18, ma en voksen eie kontoen.
+- Tips: sett en manedlig grense under Settings -> Limits pa console.anthropic.com.
+
+STEG 1 - Lag konto og kjop kreditt
+  1. Ga til https://console.anthropic.com og lag en konto (dette er en annen konto enn claude.ai).
+  2. Ga til "Billing" og kjop litt kreditt (f.eks. 5 dollar holder lenge til chatting).
+
+STEG 2 - Lag en API-nokkel
+  1. Ga til "API Keys" -> "Create Key". Gi den et navn, f.eks. "Dashboard".
+  2. Kopier nokkelen (starter med sk-ant-). Du ser den bare EN gang.
+     Ikke del den med noen, og ikke lim den inn i chatter eller e-post.
+
+STEG 3 - Legg den inn i dashboardet
+  1. Start dashboardet, ga til "Settings" -> kortet "Claude".
+  2. Lim inn nokkelen og trykk "Save". Appen sjekker at den virker.
+  3. Velg modell:
+     - Claude Opus 5.5 (standard): smartest.
+     - Claude Sonnet 5.5: raskere og rimeligere.
+     - Claude Haiku 5.5: billigst og raskest, fin til enkle sporsmal.
+  4. Trykk den runde JARVIS-knappen nede til hoyre (eller Ctrl+J). Ferdig!
+
+PERSONLIGHET (JARVIS)
+- Assistenten heter JARVIS som standard og folger JARVIS-teksten din (rolig, kort, presis).
+- Endre navn eller tekst under Settings -> Claude -> "Personality / system prompt", trykk Save.
+  "Reset to default" henter tilbake JARVIS-teksten. Dashboard-dataene legges fortsatt til automatisk.
+- Endringen gjelder nye meldinger. Trykk pa runde-pilen (ny samtale) i JARVIS-vinduet for a starte helt pa nytt.
+
+GODT A VITE
+- Nokkelen lagres bare pa denne PC-en (C:\Users\<deg>\.betyoucant\claude.json)
+  og sendes aldri til nettsiden i appen. "Remove" sletter den.
+- "Sees dashboard" betyr at Claude far et sammendrag av tallene dine (YouTube, aksjer,
+  kalender og EMNEFELTENE i de nyeste e-postene) sammen med sporsmalet. Trykk pa knappen
+  for a sla det av ("Private").
+- Pa aksjesiden kan du trykke "Ask JARVIS" i aksjevinduet for a fa forklart en aksje. Det er ikke investeringsrad.
+- Skolenettet kan blokkere api.anthropic.com. Prov hjemme hvis det ikke virker.

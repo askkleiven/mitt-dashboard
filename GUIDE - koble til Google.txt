@@ -1,0 +1,38 @@
+GUIDE: KOBLE DASHBOARDET TIL YOUTUBE, GMAIL OG GOOGLE KALENDER (ca. 5 minutter)
+==================================================================================
+
+Du har allerede laget et Google Cloud-prosjekt og en OAuth-nokkel (Skrivebordsapp) til
+YouTube-statistikk. Den samme nokkelen brukes her. Du trenger bare a sla pa to API-er til.
+Bruk den samme Google-kontoen som eier YouTube-kanalen (ikke skolekontoen).
+
+STEG 1 - Sla pa Gmail og Kalender i det SAMME prosjektet
+  1. Ga til https://console.cloud.google.com/apis/library (sjekk at riktig prosjekt er valgt oppe til venstre).
+  2. Sok "Gmail API" -> trykk pa den -> "Aktiver" [Enable].
+  3. Tilbake til biblioteket, sok "Google Calendar API" -> "Aktiver" [Enable].
+  (YouTube Data API v3 og YouTube Analytics API er allerede pa fra for.)
+
+STEG 2 - Sjekk testbrukeren
+  Ga til https://console.cloud.google.com/auth/audience -> "Testbrukere" [Test users].
+  Gmail-adressen din skal sta der (den la du inn for YouTube-statistikk). Hvis ikke: legg den til.
+
+STEG 3 - Koble dashboardet
+  1. Start dashboardet ("Start Dashboard.bat") og ga til "Settings" i menyen.
+  2. Star det "Key file ready": hopp til punkt 3.
+     Ellers: velg JSON-filen (client_secret_....json) som du lastet ned fra Google Cloud.
+  3. Trykk "Log in with Google". Innloggingen apnes i nettleseren din.
+  4. Google viser "Google har ikke bekreftet denne appen". Det er normalt fordi appen er din egen.
+     Trykk "Avansert" [Advanced] -> "Ga til ... (utrygt)".
+  5. Huk av for ALLE tilgangene (YouTube, Gmail, Kalender) -> "Fortsett".
+  6. Ferdig. Ga tilbake til dashboardet; tallene kommer etter noen sekunder.
+
+ETTER 7 DAGER
+Sa lenge appen star som "Testing" i Google Cloud, utloper innloggingen etter 7 dager.
+Dashboardet sier da fra. Ga til Settings og trykk "Log in again".
+(Det samme gjelder YouTube-statistikk, som har sin egen innlogging.)
+
+VANLIGE FEIL
+- "Access blocked" / "403 access_denied": kontoen er ikke lagt til som testbruker (steg 2).
+- "API-et er ikke slatt pa": Gmail API eller Google Calendar API mangler (steg 1).
+  Vent 2-3 minutter etter at du har slatt det pa, og trykk "Refresh".
+- "Du ga ikke tilgang til Gmail/YouTube": du hukte ikke av alle boksene. Logg inn pa nytt.
+- Aksjer vises ikke: skolenettet kan blokkere finanssider. Prov hjemme.
