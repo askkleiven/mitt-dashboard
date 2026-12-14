@@ -64,6 +64,8 @@ export function VoiceAsk({ goSettings }: { goSettings: () => void }) {
     setHeard(q); setAnswer(''); setErr(''); setPhase('thinking'); pending.current = ''
     const ac = new AbortController(); abort.current = ac
     let full = ''
+    let last = Date.now(), timedOut = false
+    const watchdog = setInterval(() => { if (Date.now() - last > 100_000) { timedOut = true; ac.abort() } }, 2000)
     const flush = (all: boolean) => {
       const re = /^([\s\S]*?[.!?…:])(\s+|$)/
       for (;;) {
@@ -81,6 +83,7 @@ export function VoiceAsk({ goSettings }: { goSettings: () => void }) {
       for (;;) {
         const { value, done } = await reader.read()
         if (done) break
+        last = Date.now()
         buf += dec.decode(value, { stream: true })
         let nl
         while ((nl = buf.indexOf('\n')) >= 0) {
@@ -98,8 +101,9 @@ export function VoiceAsk({ goSettings }: { goSettings: () => void }) {
       else setPhase((p) => (p === 'answering' ? 'speaking' : p))
     } catch (e) {
       abort.current = null
-      if ((e as Error).name !== 'AbortError') { setErr('Lost connection to the app. Is the black window still open?'); setPhase('error') }
-    }
+      if (timedOut) { setErr(`${name} fikk ikke svar i tide. Sjekk internett og prøv igjen. Under Settings → Gemini kan du trykke «Test connection» for å se hva som er galt.`); setPhase('error') }
+      else if ((e as Error).name !== 'AbortError') { setErr('Mistet kontakten med appen. Er det svarte vinduet fortsatt åpent?'); setPhase('error') }
+    } finally { clearInterval(watchdog) }
   }, [d, od, ready, name, say, prefs.speak])
 
   const listen = useCallback(() => {

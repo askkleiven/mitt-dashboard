@@ -1,5 +1,5 @@
 {
-  "version": 9,
-  "name": "Versjon 9",
-  "notes": "- En ny versjon tar nå over automatisk hvis en eldre versjon allerede kjører (Gemini-kortet og Updates vises da riktig)\n- Siden laster seg selv på nytt når appen er oppdatert"
+  "version": 10,
+  "name": "Versjon 10",
+  "notes": "- JARVIS blir ikke lenger stående på «thinking»: hvis Gemini ikke svarer, prøves en vanlig forespørsel, og ellers vises en tydelig feilmelding på norsk\n- Raskere svar fra Gemini (lav tenkemengde)\n- Ny knapp «Test connection» under Settings → Gemini\n- Feil skrives også i det svarte vinduet og i jarvis.log"
 }

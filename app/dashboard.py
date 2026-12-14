@@ -551,6 +551,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, brain_status())
             except ValueError as e:
                 return self.send(400, {"error": str(e)})
+        if p == "/api/gemini/test":
+            return self.send(200, gemini_chat.test(DATA))
         if p == "/api/gemini/forget":
             gemini_chat.forget(DATA)
             return self.send(200, brain_status())

@@ -143,6 +143,7 @@ function ClaudeSettings() {
         <CardTitle icon={<span className="text-[15px] font-bold text-sky-300">G</span>} right={c.active === 'gemini' ? <span className="text-[11px] text-white/45">active</span> : undefined}>Gemini (Google)</CardTitle>
         {c.gemini.hasKey ? <SavedKey masked={c.gemini.masked} onRemove={() => d.actions.forgetGeminiKey()} />
           : <KeyForm placeholder="Paste your Gemini key (AIza… or AQ.…)" okText="Key saved and verified ✓" onSave={d.actions.saveGeminiKey} />}
+        {c.gemini.hasKey && <GeminiTest />}
         {c.gemini.hasKey && c.gemini.models.length > 0 && (
           <>
             <label className="mt-4 block text-[12px] text-white/50">Model</label>
@@ -245,5 +246,17 @@ function VoiceSettings() {
         {!list.length && voices.length > 0 && p.lang === 'nb-NO' && ' No Norwegian voice is installed, so answers are read with a default voice. Edge has “Microsoft Pernille/Finn Online” built in.'}
       </p>
     </Glass>
+  )
+}
+
+function GeminiTest() {
+  const [res, setRes] = useState<{ ok: boolean; melding: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <button disabled={busy} onClick={async () => { setBusy(true); setRes(null); try { const r = await fetch('/api/gemini/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); setRes(await r.json()) } catch { setRes({ ok: false, melding: 'Mistet kontakten med appen.' }) } finally { setBusy(false) } }}
+        className="chip rounded-full px-4 py-2 text-[12.5px] font-semibold hover:bg-white/15 disabled:opacity-50">{busy ? 'Testing…' : 'Test connection'}</button>
+      {res && <span className={`text-[12px] ${res.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{res.melding}</span>}
+    </div>
   )
 }

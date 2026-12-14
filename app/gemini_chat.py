@@ -21,7 +21,28 @@ PREFERRED = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini
              "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"]
 FALLBACK_MODEL = "gemini-3.8-flash"
 
+STREAM_TIMEOUT = int(os.environ.get("DASH_GEMINI_STREAM_TIMEOUT", "35"))   # sekunder uten data før vi gir opp strømmen
+PLAIN_TIMEOUT = 60
 conversations = {}  # id -> liste med Gemini "contents"
+
+
+def log(data_dir, text):
+    """Skriver til det svarte vinduet og til jarvis.log (for feilsøking). Aldri nøkler eller meldingstekst."""
+    line = time.strftime("%H:%M:%S") + " JARVIS/Gemini: " + str(text)[:400]
+    try:
+        print(line, flush=True)
+    except Exception:
+        pass
+    try:
+        with open(os.path.join(data_dir, "jarvis.log"), "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d ") + line + "\n")
+    except OSError:
+        pass
+
+
+def _is_timeout_or_net(e):
+    import socket
+    return isinstance(e, (socket.timeout, TimeoutError, ConnectionError, urllib.error.URLError)) or "timed out" in str(e).lower()
 lock = threading.Lock()
 
 
@@ -93,6 +114,8 @@ def friendly(e):
         if "location is not supported" in low or s == "FAILED_PRECONDITION":
             return ("Google sier at gratisversjonen ikke er tilgjengelig der du er. Du må koble en betalingskonto til "
                     "prosjektet i Google AI Studio (Billing) for å bruke Gemini herfra.")
+        if s == "EMPTY":
+            return "Gemini sendte et tomt svar. Prøv igjen, eller velg en annen Gemini-modell under Settings."
         if c == 401 or s == "UNAUTHENTICATED":
             return "Gemini-nøkkelen ble avvist. Sjekk at du limte inn hele nøkkelen fra aistudio.google.com."
         if c == 429 or s == "RESOURCE_EXHAUSTED":
@@ -104,6 +127,9 @@ def friendly(e):
         if c >= 500:
             return "Gemini er overbelastet akkurat nå. Prøv igjen om litt."
         return f"Feil fra Gemini ({c}): {m[:300]}"
+    if _is_timeout_or_net(e) and "timed out" in str(e).lower():
+        return ("Gemini svarte ikke i tide. Sjekk internett og prøv igjen. På skolenettet kan Google AI være "
+                "blokkert eller tregt: prøv hjemme eller via mobilen (hotspot).")
     if isinstance(e, urllib.error.URLError) or isinstance(e, OSError):
         return "Fikk ikke kontakt med Google. Sjekk internett (skolenettet kan blokkere generativelanguage.googleapis.com)."
     return "Noe gikk galt: " + str(e)[:300]
@@ -224,46 +250,97 @@ def chat(data_dir, conv_id, message, snapshot, emit, voice=False):
         "contents": contents,
         "generationConfig": {"maxOutputTokens": 8192},
     }
+    auth = cfg.get("auth", "header")
+    if model.startswith(("gemini-3", "gemini-4")):
+        body["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "low"}  # raskere svar til en assistent
     answer, finish, usage = [], None, {}
-    try:
-        emit({"type": "start", "model": model})
-        r = _request(key, f"/models/{urllib.parse.quote(model)}:streamGenerateContent?alt=sse", body, stream=True, timeout=120,
-                     auth=cfg.get("auth", "header"))
+    t0 = time.time()
+
+    def handle(j):
+        nonlocal finish, usage
+        if j.get("error"):
+            err = j["error"]
+            raise GeminiError(err.get("code", 500), err.get("status", ""), err.get("message", ""))
+        for c in j.get("candidates") or []:
+            for p in (c.get("content") or {}).get("parts") or []:
+                if p.get("thought"):
+                    emit({"type": "thinking"})
+                elif p.get("text"):
+                    answer.append(p["text"])
+                    emit({"type": "text", "text": p["text"]})
+            finish = c.get("finishReason") or finish
+        usage = j.get("usageMetadata") or usage
+        if (j.get("promptFeedback") or {}).get("blockReason"):
+            finish = "SAFETY"
+
+    def stream_once():
+        r = _request(key, f"/models/{urllib.parse.quote(model)}:streamGenerateContent?alt=sse", body, stream=True,
+                     timeout=STREAM_TIMEOUT, auth=auth)
         with r:
             for raw in r:
                 line = raw.decode("utf-8", "replace").strip()
-                if not line.startswith("data:"):
-                    continue
-                try:
-                    j = json.loads(line[5:].strip())
-                except ValueError:
-                    continue
-                if j.get("error"):
-                    err = j["error"]
-                    raise GeminiError(err.get("code", 500), err.get("status", ""), err.get("message", ""))
-                for c in j.get("candidates") or []:
-                    for p in (c.get("content") or {}).get("parts") or []:
-                        if p.get("thought"):
-                            emit({"type": "thinking"})
-                        elif p.get("text"):
-                            answer.append(p["text"])
-                            emit({"type": "text", "text": p["text"]})
-                    finish = c.get("finishReason") or finish
-                usage = j.get("usageMetadata") or usage
-                if (j.get("promptFeedback") or {}).get("blockReason"):
-                    finish = "SAFETY"
+                if line.startswith("data:"):
+                    try:
+                        j = json.loads(line[5:].strip())
+                    except ValueError:
+                        continue
+                    handle(j)
+
+    def plain_once():
+        handle(_request(key, f"/models/{urllib.parse.quote(model)}:generateContent", body, timeout=PLAIN_TIMEOUT, auth=auth))
+
+    try:
+        emit({"type": "start", "model": model})
+        try:
+            stream_once()
+        except GeminiError as e:
+            if e.code == 400 and "think" in (e.message or "").lower() and "thinkingConfig" in body["generationConfig"]:
+                body["generationConfig"].pop("thinkingConfig")  # modellen støtter ikke thinkingLevel: prøv uten
+                stream_once()
+            else:
+                raise
+        except Exception as e:
+            if answer or not _is_timeout_or_net(e):
+                raise
+            log(data_dir, f"strøm feilet ({type(e).__name__}: {e}) - prøver vanlig forespørsel")
+            emit({"type": "thinking"})
+            plain_once()
         if not answer and finish in ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "RECITATION"):
             with lock:
                 if history and history[-1]["role"] == "user":
                     history.pop()
             emit({"type": "refusal", "message": "Gemini valgte å ikke svare på dette."})
             return
+        if not answer:
+            raise GeminiError(0, "EMPTY", f"Tomt svar (finishReason={finish})")
         with lock:
             history.append({"role": "model", "parts": [{"text": "".join(answer)}]})
+        log(data_dir, f"OK {model} {time.time() - t0:.1f}s")
         emit({"type": "done", "model": model, "stop_reason": finish,
               "usage": {"input": usage.get("promptTokenCount"), "output": usage.get("candidatesTokenCount")}})
     except Exception as e:
         with lock:
             if history and history[-1]["role"] == "user":
                 history.pop()
+        log(data_dir, f"FEIL {model} etter {time.time() - t0:.1f}s: {type(e).__name__}: {e}")
         emit({"type": "error", "message": friendly(e)})
+
+
+def test(data_dir):
+    """Rask test av nøkkel + modell + nett. Returnerer {ok, ms, melding}."""
+    cfg = load(data_dir)
+    if not cfg.get("key"):
+        return {"ok": False, "melding": "Ingen Gemini-nøkkel lagret."}
+    model = status(data_dir)["modell"]
+    body = {"contents": [{"role": "user", "parts": [{"text": "Reply with the single word OK."}]}],
+            "generationConfig": {"maxOutputTokens": 50}}
+    t0 = time.time()
+    try:
+        j = _request(cfg["key"], f"/models/{urllib.parse.quote(model)}:generateContent", body, timeout=PLAIN_TIMEOUT,
+                     auth=cfg.get("auth", "header"))
+        ms = int((time.time() - t0) * 1000)
+        log(data_dir, f"test OK {model} {ms} ms")
+        return {"ok": True, "ms": ms, "melding": f"{model} svarte på {ms / 1000:.1f} s ✓"}
+    except Exception as e:
+        log(data_dir, f"test FEIL {model}: {type(e).__name__}: {e}")
+        return {"ok": False, "melding": friendly(e)}
