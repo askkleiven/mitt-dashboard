@@ -554,6 +554,10 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/gemini/forget":
             gemini_chat.forget(DATA)
             return self.send(200, brain_status())
+        if p == "/api/shutdown":
+            self.send(200, {"ok": True})
+            threading.Thread(target=lambda: (time.sleep(0.3), os._exit(0)), daemon=True).start()
+            return
         if p == "/api/update/install":
             try:
                 updater.install_latest()
@@ -629,13 +633,61 @@ def set_brain(choice):
 
 # ---------------------------------------------------------------- oppstart
 
-def already_running(port):
-    """True hvis et dashboard allerede kjorer pa porten (da gjenbrukes det, sa innstillingene folger med)."""
+LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # aldri proxy for 127.0.0.1
+
+
+def running_version(port):
+    """Versjonen til et dashboard som allerede kjorer pa porten (0 = eldre versjon uten nummer), ellers None."""
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/state", timeout=1.5) as r:
-            return "claude" in json.loads(r.read().decode("utf-8"))
+        with LOCAL.open(f"http://127.0.0.1:{port}/api/state", timeout=1.5) as r:
+            st = json.loads(r.read().decode("utf-8"))
     except Exception:
-        return False
+        return None
+    if "claude" not in st:
+        return None
+    return int((st.get("oppdatering") or {}).get("versjon") or 0)
+
+
+def port_free(port):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        if os.name != "nt":
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("127.0.0.1", port))
+            return True
+        except OSError:
+            return False
+
+
+def stop_old(port):
+    """Stopper en eldre dashboard-versjon som holder porten, sa den nye kan ta over (samme port = innstillingene beholdes)."""
+    try:
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/shutdown", data=b"{}", method="POST",
+                                     headers={"Content-Type": "application/json"})
+        LOCAL.open(req, timeout=2).read()
+    except Exception:
+        pass
+    for _ in range(10):
+        time.sleep(0.4)
+        if port_free(port):
+            return True
+    if os.name == "nt":  # eldre versjoner uten /api/shutdown: finn prosessen som lytter pa porten
+        try:
+            out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, timeout=10,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+            pids = {ln.split()[-1] for ln in out.splitlines()
+                    if f"127.0.0.1:{port} " in ln and "LISTENING" in ln.upper() and ln.split()[-1].isdigit()}
+            for pid in pids:
+                if int(pid) != os.getpid():
+                    subprocess.run(["taskkill", "/PID", pid, "/F"], capture_output=True, timeout=10,
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except Exception:
+            pass
+        for _ in range(15):
+            time.sleep(0.4)
+            if port_free(port):
+                return True
+    return port_free(port)
 
 
 def free_port(preferred):
@@ -677,11 +729,16 @@ def main():
         pass
     yt.ensure_dir()
     want = int(os.environ.get("DASH_PORT", PORT))
-    if already_running(want):
+    other = running_version(want)
+    mine = updater.current_version()
+    if other is not None and other >= mine:
         print("Dashboardet kjorer allerede - apner vinduet pa nytt.", flush=True)
         if not os.environ.get("DASH_NO_BROWSER"):
             open_window(f"http://127.0.0.1:{want}/")
         return
+    if other is not None:
+        print(f"En eldre versjon ({other or 'gammel'}) kjorer - bytter til versjon {mine}...", flush=True)
+        stop_old(want)
     port = free_port(want)
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     yt.state["port"] = srv.server_address[1]

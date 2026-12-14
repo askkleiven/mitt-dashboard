@@ -156,6 +156,13 @@ async function api(path: string, body?: unknown) {
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [srv, setSrv] = useState<Any>(null)
+  const bootVersion = useRef<number | null>(null)
+  useEffect(() => {
+    const v = srv?.oppdatering?.versjon
+    if (typeof v !== 'number') return
+    if (bootVersion.current === null) bootVersion.current = v
+    else if (v !== bootVersion.current) location.reload() // a newer app version took over: load its page
+  }, [srv?.oppdatering?.versjon])
   const [backend, setBackend] = useState(true)
   const [loading, setLoading] = useState(true)
   const [demoStocks, setDemoStocks] = useState<Stock[]>(mockStocks)
