@@ -1,0 +1,5 @@
+{
+  "version": 8,
+  "name": "Versjon 8",
+  "notes": "- Appen oppdaterer seg selv fra n\u00e5 av\n- JARVIS kan bruke Google Gemini eller Claude (Settings \u2192 JARVIS)\n- Gemini-n\u00f8kler som starter med AQ. godtas\n- JARVIS-knappen (stemme eller tekst) er eneste m\u00e5ten \u00e5 sp\u00f8rre p\u00e5\n- OneDrive, feilrettinger og renere design"
+}

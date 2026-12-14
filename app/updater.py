@@ -34,7 +34,10 @@ def _conf():
     except (OSError, ValueError):
         c = {}
     c.setdefault("repo", "askkleiven/mitt-dashboard")
-    c.setdefault("api", os.environ.get("DASH_UPDATE_API", "https://api.github.com"))
+    c.setdefault("branch", "main")
+    test = os.environ.get("DASH_UPDATE_API")
+    c.setdefault("raw", test + "/raw" if test else "https://raw.githubusercontent.com")
+    c.setdefault("zip", test + "/zip" if test else "https://codeload.github.com")
     return c
 
 
@@ -68,26 +71,23 @@ def _get(url, accept="application/vnd.github+json", timeout=20):
 
 
 def check(force=False):
-    """Henter info om siste versjon. Bufres i 30 min."""
+    """Leser app/release.json fra GitHub-repoet (versjon + notater). Bufres i 30 min."""
     with lock:
         if not force and state["siste"] is not None and time.time() - state["sjekket"] < 1800:
             return status()
     c = _conf()
     try:
-        with _get(f"{c['api']}/repos/{c['repo']}/releases/latest") as r:
-            rel = json.loads(r.read().decode("utf-8"))
-        asset = next((a for a in rel.get("assets", []) if a.get("name", "").lower().endswith(".zip")
-                      and "update" in a.get("name", "").lower()), None) \
-            or next((a for a in rel.get("assets", []) if a.get("name", "").lower().endswith(".zip")), None)
-        info = {"versjon": _num(rel.get("tag_name")), "navn": rel.get("name") or rel.get("tag_name"),
-                "notater": (rel.get("body") or "")[:4000], "url": asset.get("browser_download_url") if asset else None,
-                "storrelse": asset.get("size") if asset else None}
+        with _get(f"{c['raw']}/{c['repo']}/{c['branch']}/app/release.json?t={int(time.time())}", accept="application/json") as r:
+            rel = json.loads(r.read().decode("utf-8-sig"))
+        info = {"versjon": _num(rel.get("version")), "navn": rel.get("name") or f"Versjon {rel.get('version')}",
+                "notater": str(rel.get("notes") or "")[:4000],
+                "url": f"{c['zip']}/{c['repo']}/zip/refs/heads/{c['branch']}", "storrelse": None}
         with lock:
             state.update(siste=info, sjekket=time.time(), feil=None)
     except Exception as e:
         msg = str(e)
         if "404" in msg:
-            msg = "Fant ingen publisert versjon ennå."
+            msg = "Fant ingen publisert versjon (er repoet offentlig?)."
         elif "urlopen error" in msg or isinstance(e, OSError):
             msg = "Fikk ikke kontakt med GitHub (sjekk internett)."
         with lock:
@@ -108,8 +108,9 @@ def _safe_extract(zf, dest):
     """Pakker ut uten å tillate stier utenfor dest. Godtar pakker med eller uten 'Dashboard/' øverst."""
     names = [n for n in zf.namelist() if not n.endswith("/")]
     prefix = ""
-    if names and all(n.startswith("Dashboard/") for n in names):
-        prefix = "Dashboard/"
+    first = names[0].split("/")[0] + "/" if names and "/" in names[0] else ""
+    if first and all(n.startswith(first) for n in names) and (first + "app/dashboard.py") in names:
+        prefix = first  # f.eks. "Dashboard/" eller "mitt-dashboard-main/" fra GitHub
     if not any(n == prefix + "app/dashboard.py" for n in names):
         raise ValueError("Dette ser ikke ut som en oppdatering til Mitt Dashboard.")
     total = sum(i.file_size for i in zf.infolist())
@@ -121,7 +122,7 @@ def _safe_extract(zf, dest):
     root = os.path.realpath(dest)
     for n in names:
         rel = n[len(prefix):]
-        if not rel or rel.startswith("python/") or rel.lower() == "start dashboard.bat":
+        if not rel or rel.startswith("python/") or rel.lower() in ("start dashboard.bat", "readme.md", ".gitignore"):
             continue  # Python-mappen og selve start-fila byttes aldri ut
         target = os.path.realpath(os.path.join(dest, rel))
         if not target.startswith(root + os.sep):
