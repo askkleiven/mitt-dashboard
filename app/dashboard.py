@@ -113,6 +113,54 @@ def logged_in():
     return os.path.exists(TOKEN_FILE)
 
 
+# ---------------------------------------------------------------- Google-innlogging (status som vises i Settings)
+ACCOUNT_FILE = os.path.join(DATA, "dash_konto.json")
+LOGIN = {"status": "idle", "melding": "", "url": "", "tid": 0}
+PENDING = {}  # oauth-state -> (verifier, tid). Flere gyldige, så et eldre innloggingsvindu også virker.
+SCOPE_NAMES = {S_YT: "YouTube", S_GMAIL: "Gmail", S_CAL: "Google Kalender"}
+
+
+def start_login():
+    url = yt.login_url().replace("prompt=consent", "prompt=select_account+consent")
+    now = time.time()
+    for k in [k for k, v in PENDING.items() if now - v[1] > 1800]:
+        PENDING.pop(k, None)
+    PENDING[yt.state["oauth_state"]] = (yt.state["verifier"], now)
+    LOGIN.update(status="venter", melding="", url=url, tid=now)
+    return url
+
+
+def login_failed(text):
+    if LOGIN["status"] == "venter" or not logged_in():  # en gammel fane skal ikke ødelegge en vellykket innlogging
+        LOGIN.update(status="feil", melding=text, tid=time.time())
+
+
+def account_email():
+    """Hvilken Google-konto som er logget inn (via Gmail-profilen). Tom hvis Gmail ikke er tillatt."""
+    if S_GMAIL not in granted():
+        return ""
+    try:
+        token = yt.access_token()
+        req = urllib.request.Request(GMAIL_API + "/users/me/profile", headers={"Authorization": "Bearer " + token})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return json.loads(r.read().decode("utf-8")).get("emailAddress", "")
+    except Exception:
+        return ""
+
+
+def login_done():
+    g = granted()
+    konto = account_email()
+    yt.save_json(ACCOUNT_FILE, {"konto": konto})
+    missing = [SCOPE_NAMES[s] for s in (S_YT, S_GMAIL, S_CAL) if s not in g]
+    if missing:
+        LOGIN.update(status="mangler", tid=time.time(),
+                     melding="Innlogget, men du ga ikke tilgang til " + " og ".join(missing) +
+                     ". Trykk «Log in again» og huk av alle boksene på Google-siden.")
+    else:
+        LOGIN.update(status="ok", melding="", tid=time.time())
+
+
 # ---------------------------------------------------------------- Gmail
 
 def fetch_mail():
@@ -386,6 +434,7 @@ class Handler(BaseHTTPRequestHandler):
         g = granted()
         return {
             "klient": bool(yt.client()), "innlogget": logged_in(),
+            "innlogging": dict(LOGIN), "konto": (yt.load_json(ACCOUNT_FILE) or {}).get("konto", "") if logged_in() else "",
             "tilgang": {"youtube": S_YT in g, "gmail": S_GMAIL in g, "kalender": S_CAL in g},
             "youtube": {"data": yt.load_json(yt.LAST_FILE), "feil": yt.state["error"], "opptatt": yt.state["busy"],
                         "historikk": yt.read_history()[-200:]},
@@ -437,22 +486,34 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/login":
             if not yt.client():
                 return self.send(302, "", extra={"Location": "/"})
-            return self.send(302, "", extra={"Location": yt.login_url()})
+            return self.send(302, "", extra={"Location": LOGIN["url"] if LOGIN["status"] == "venter" and LOGIN["url"] else start_login()})
         if u.path == "/oauth2callback":
             q = urllib.parse.parse_qs(u.query)
             html = "text/html; charset=utf-8"
             if q.get("error"):
-                return self.send(200, PAGE_DONE.format(title="Innlogging avbrutt", text="Google svarte: " + q["error"][0]), html)
-            if not yt.state["oauth_state"] or q.get("state", [""])[0] != yt.state["oauth_state"]:
-                return self.send(400, PAGE_DONE.format(title="Ugyldig innlogging", text="Prøv å logge inn på nytt fra dashboardet."), html)
+                e = q["error"][0]
+                text = ("Du trykket Avbryt, eller kontoen er ikke lagt til som testbruker i Google Cloud (OAuth consent screen → Test users)."
+                        if e == "access_denied" else "Google svarte: " + e)
+                login_failed(text)
+                return self.send(200, PAGE_DONE.format(title="Innlogging avbrutt", text=text), html)
+            pend = PENDING.pop(q.get("state", [""])[0], None)
+            if not pend:
+                login_failed("Innloggingen kom fra et gammelt vindu. Trykk «Log in with Google» på nytt.")
+                return self.send(400, PAGE_DONE.format(title="Gammel innlogging", text="Denne fanen var fra et tidligere forsøk. Trykk «Log in with Google» i dashboardet på nytt."), html)
+            yt.state["verifier"] = pend[0]
             try:
                 yt.exchange_code(q.get("code", [""])[0])
             except yt.ApiError as e:
+                login_failed("Google godtok ikke innloggingen: " + str(e)[:300])
                 return self.send(200, PAGE_DONE.format(title="Innlogging feilet", text=str(e)), html)
+            except Exception as e:
+                login_failed("Fikk ikke kontakt med Google: " + str(e)[:200])
+                return self.send(200, PAGE_DONE.format(title="Innlogging feilet", text=str(e)[:200]), html)
             yt.state["oauth_state"] = None
             yt.state["error"] = None
             cache["errors"].clear()
             cache["ts"].clear()
+            login_done()
             refresh_all()
             return self.send(200, PAGE_DONE.format(title="Du er logget inn ✨", text="Dashboardet henter tallene dine nå."), html)
         return self.send(404, {"error": "ikke funnet"})
@@ -492,7 +553,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/login":
             if not yt.client():
                 return self.send(400, {"error": "Last opp nøkkelfilen først."})
-            url = f"http://127.0.0.1:{yt.state['port']}/login"
+            url = start_login()
             webbrowser.open(url)
             return self.send(200, {"ok": True, "url": url})
         if p == "/api/refresh":
@@ -602,6 +663,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if p == "/api/logout":
             yt.logout()
+            if os.path.exists(ACCOUNT_FILE):
+                os.remove(ACCOUNT_FILE)
+            LOGIN.update(status="idle", melding="", url="", tid=0)
             for k in ("mail", "gcal"):
                 cache[k] = None
             cache["errors"].clear()

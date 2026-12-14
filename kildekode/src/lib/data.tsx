@@ -17,7 +17,8 @@ export type Txn = { id: string; name: string; category: string; amount: number; 
 export type ClaudeStatus = { available: boolean; hasKey: boolean; masked: string; model: string; models: { id: string; name: string }[]; importError?: string; persona: string; defaultPersona: boolean; name: string
   brain: 'auto' | 'claude' | 'gemini'; active: 'claude' | 'gemini'; ready: boolean; activeModel: string
   gemini: { hasKey: boolean; masked: string; model: string; models: { id: string; name: string }[] } }
-export type Google = { client: boolean; loggedIn: boolean; access: { youtube: boolean; gmail: boolean; calendar: boolean }; dataDir?: string; backend: boolean }
+export type Google = { client: boolean; loggedIn: boolean; access: { youtube: boolean; gmail: boolean; calendar: boolean }; dataDir?: string; backend: boolean
+  account: string; login: { status: 'idle' | 'venter' | 'ok' | 'mangler' | 'feil'; message: string; url: string } }
 
 export type UpdateInfo = { version: number; latest: number | null; available: boolean; notes: string; error: string | null; status: string; canRestart: boolean }
 export type Dash = {
@@ -179,6 +180,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     window.addEventListener('gdw-update', on)
     return () => { clearInterval(t); window.removeEventListener('gdw-update', on) }
   }, [load])
+  // while a Google login is waiting, check every 2 s so the result shows up right away
+  const waiting = srv?.innlogging?.status === 'venter'
+  useEffect(() => { if (!waiting) return; const t = setInterval(load, 2000); return () => clearInterval(t) }, [waiting, load])
 
   // demo prices tick so the page feels alive
   useEffect(() => {
@@ -194,7 +198,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const g: Google = {
       client: !!srv?.klient, loggedIn: !!srv?.innlogget, backend,
       access: { youtube: !!srv?.tilgang?.youtube, gmail: !!srv?.tilgang?.gmail, calendar: !!srv?.tilgang?.kalender },
-      dataDir: srv?.datamappe,
+      dataDir: srv?.datamappe, account: srv?.konto || '',
+      login: { status: srv?.innlogging?.status || 'idle', message: srv?.innlogging?.melding || '', url: srv?.innlogging?.url || '' },
     }
     const yt = mapYouTube(srv) ?? { ...demo.current.yt, error: srv?.youtube?.feil?.melding }
 

@@ -309,7 +309,7 @@ function state() {
   const t = token()
   refreshGoogle()
   return {
-    klient: !!LS.get('clientId', ''), innlogget: !!t, web: true,
+    klient: !!LS.get('clientId', ''), innlogget: !!t, web: true, konto: '', innlogging: { status: 'idle' },
     tilgang: { youtube: !!t?.scope.includes(S_YT), gmail: !!t?.scope.includes(S_GMAIL), kalender: !!t?.scope.includes(S_CAL) },
     youtube: { data: cache.yt, feil: cache.errors.youtube || null }, epost: t ? cache.mail : null, gkal: t ? cache.gcal : null,
     aksjer: null, feil: cache.errors, kalender: LS.get<Ev[]>('events', []), innstillinger: { aksjer: LS.get('tickers', null) },

@@ -1,5 +1,5 @@
 {
-  "version": 11,
-  "name": "Versjon 11",
-  "notes": "- Ny mobilversjon: https://askkleiven.github.io/mitt-dashboard/ (legg den på hjemskjermen)\n- Appen tilpasser seg små vinduer med en meny nederst\n- Små forbedringer i statistikkortene"
+  "version": 12,
+  "name": "Versjon 12",
+  "notes": "- Google-innloggingen viser nå hva som skjer: venter, ferdig eller hva som gikk galt\n- Viser hvilken Google-konto som er logget inn\n- Nye knapper: «Switch account» og «Disconnect»\n- Lenke for å åpne Google-innloggingen igjen hvis fanen er skjult\n- Innlogging fra en eldre fane virker også"
 }

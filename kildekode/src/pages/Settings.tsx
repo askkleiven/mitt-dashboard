@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Check, KeyRound, LogIn, LogOut, Mic, Palette, User } from 'lucide-react'
+import { Check, KeyRound, LogIn, LogOut, Mic, Palette, User, Users } from 'lucide-react'
 import { pickVoice, setVoicePref, speechText, useVoicePrefs, useVoices, VOICE_LANGS, SpeechRec, type VoiceLang } from '../lib/voice'
 import { useEffect, useState } from 'react'
 import { useDash } from '../lib/data'
@@ -61,16 +61,26 @@ export function Settings() {
             <>
               <div className="chip rounded-2xl p-3.5 text-[12.5px]">
                 {!g.client ? 'No key file yet. Choose the client_secret_….json file from Google Cloud (Desktop app).'
+                  : g.login.status === 'venter' ? <span className="text-amber-100">Waiting for Google… Finish the login in the browser tab that opened.</span>
                   : !g.loggedIn ? 'Key file ready. Press “Log in with Google”.'
-                  : <div className="flex flex-wrap gap-3">{(['youtube', 'gmail', 'calendar'] as const).map((k) => <span key={k} className={g.access[k] ? 'text-emerald-300' : 'text-rose-300'}>{g.access[k] ? '✓' : '✕'} {k === 'youtube' ? 'YouTube' : k === 'gmail' ? 'Gmail' : 'Calendar'}</span>)}</div>}
+                  : <>
+                      {g.account && <div className="mb-1.5 text-white/80">Logged in as <span className="font-semibold text-white">{g.account}</span></div>}
+                      <div className="flex flex-wrap gap-3">{(['youtube', 'gmail', 'calendar'] as const).map((k) => <span key={k} className={g.access[k] ? 'text-emerald-300' : 'text-rose-300'}>{g.access[k] ? '✓' : '✕'} {k === 'youtube' ? 'YouTube' : k === 'gmail' ? 'Gmail' : 'Calendar'}</span>)}</div>
+                    </>}
               </div>
+              {g.login.status === 'venter' && g.login.url && (
+                <p className="mt-2 text-[12px] text-white/60">Don’t see it? <a href={g.login.url} target="_blank" rel="noreferrer" className="font-semibold text-rose-300 underline">Open the Google login page</a> — it may be hidden behind this window.</p>
+              )}
+              {(g.login.status === 'feil' || g.login.status === 'mangler') && g.login.message && <p className="mt-2 text-[12px] text-rose-300">{g.login.message}</p>}
               {!g.client && (
                 <input type="file" accept=".json" className="mt-3 block w-full text-[12px] text-white/60 file:mr-3 file:rounded-full file:border-0 file:bg-white/15 file:px-4 file:py-2 file:text-white"
                   onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { await d.actions.uploadClient(await f.text()); setMsg('Key file saved ✓') } catch (x) { setMsg(String((x as Error).message)) } }} />
               )}
               <div className="mt-4 flex flex-wrap gap-2.5">
-                {g.client && <button onClick={async () => { await d.actions.login(); setMsg('Finish the login in the browser window that opened.') }} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-400 to-rose-600 px-4 py-2 text-[13px] font-semibold"><LogIn size={15} />{g.loggedIn ? 'Log in again' : 'Log in with Google'}</button>}
-                {g.loggedIn && <button onClick={() => d.actions.logout()} className="chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold hover:bg-white/15"><LogOut size={15} />Log out</button>}
+                {g.client && !g.loggedIn && <button onClick={async () => { setMsg(''); try { await d.actions.login() } catch (x) { setMsg((x as Error).message) } }} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-400 to-rose-600 px-4 py-2 text-[13px] font-semibold"><LogIn size={15} />{g.login.status === 'venter' ? 'Start login again' : 'Log in with Google'}</button>}
+                {g.loggedIn && <button onClick={async () => { setMsg(''); try { await d.actions.login() } catch (x) { setMsg((x as Error).message) } }} className="chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold hover:bg-white/15"><LogIn size={15} />Log in again</button>}
+                {g.loggedIn && <button onClick={async () => { setMsg(''); await d.actions.logout(); try { await d.actions.login() } catch (x) { setMsg((x as Error).message) } }} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-400 to-rose-600 px-4 py-2 text-[13px] font-semibold"><Users size={15} />Switch account</button>}
+                {g.loggedIn && <button onClick={() => { setMsg(''); d.actions.logout() }} className="chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold hover:bg-white/15"><LogOut size={15} />Disconnect</button>}
               </div>
               {msg && <p className="mt-3 text-[12px] text-amber-100/90">{msg}</p>}
               <p className="mt-4 text-[11.5px] leading-relaxed text-white/45">Read-only access: the app cannot send email, change your calendar or upload videos. You never type a password here — login happens at Google. In test mode Google asks you to log in again every 7 days. Data is stored only on this PC{g.dataDir ? `: ${g.dataDir}` : ''}.</p>
