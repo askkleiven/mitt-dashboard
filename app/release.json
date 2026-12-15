@@ -1,5 +1,5 @@
 {
-  "version": 13,
-  "name": "Versjon 13",
-  "notes": "- Nytt dashboard: JARVIS HQ, med en glødende JARVIS-kule i midten og stjernehimmel rundt\n- Kula lytter, tenker og pulserer når JARVIS snakker\n- Åpne den med «JARVIS HQ» oppe til høyre (eller i menyen). Appen husker hvilket dashboard du brukte sist\n- Mellomrom = snakk, Esc = tilbake"
+  "version": 14,
+  "name": "Versjon 14",
+  "notes": "- JARVIS HQ er bygget om: kula setter seg sammen når du åpner den, har en indre kjerne, energitråder, glød og en lydbølge som slår ut når JARVIS snakker\n- Roterende HUD-ringer rundt kula, statuslinje og systemlogg\n- Bytter automatisk til en lettere versjon hvis PC-en er treg\n- Fikset at skrivefeltet ble for bredt på mobil"
 }

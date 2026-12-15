@@ -1,14 +1,16 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, Keyboard, Mic, Send, Settings as Cog, Square } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { JarvisSphere } from '../components/JarvisSphere'
+import { HudRings } from '../components/HudRings'
+import { AnimatedNumber } from '../components/AnimatedNumber'
 import { Starfield } from '../components/Starfield'
 import { Sparkline } from '../components/Sparkline'
 import { useNow } from '../components/Clock'
 import { useDash } from '../lib/data'
 import { compact, fmt, isoDay, marketOpen, tzParts } from '../lib/format'
 import { jarvisBus, useJarvis } from '../lib/jarvisBus'
-import { SpeechRec } from '../lib/voice'
+import { SpeechRec, useVoicePrefs } from '../lib/voice'
 
 const GOLD = '#ffb45a'
 // answers are shown as plain text: drop Markdown marks and table pipes
@@ -20,6 +22,9 @@ function Panel({ title, children, delay = 0, className = '' }: { title: string; 
       className={`hud relative rounded-[18px] border border-[#ffb45a]/[0.16] bg-[#120b06]/45 p-4 backdrop-blur-md ${className}`}>
       <span className="absolute left-3 top-0 h-px w-10 bg-gradient-to-r from-[#ffb45a] to-transparent" />
       <span className="absolute bottom-0 right-3 h-px w-10 bg-gradient-to-l from-[#ffb45a]/70 to-transparent" />
+      <span className="absolute -left-px top-4 h-6 w-px bg-[#ffb45a]/60" />
+      <span className="absolute -right-px bottom-4 h-6 w-px bg-[#ffb45a]/40" />
+      <span className="hud-scan pointer-events-none absolute inset-0 overflow-hidden rounded-[18px]"><span /></span>
       <div className="mb-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.28em] text-[#ffb45a]/70">{title}</div>
       {children}
     </motion.div>
@@ -41,6 +46,59 @@ function Clock() {
   )
 }
 
+type Log = { id: number; t: string; text: string; hot?: boolean }
+function useSystemLog() {
+  const d = useDash(), j = useJarvis(), prefs = useVoicePrefs()
+  const [log, setLog] = useState<Log[]>([])
+  const n = useRef(0)
+  const add = (text: string, hot = false) => {
+    const now = new Date(), t = now.toTimeString().slice(0, 8)
+    setLog((l) => [...l.slice(-5), { id: ++n.current, t, text, hot }])
+  }
+  // boot sequence (once, after the dashboard data has loaded)
+  const booted = useRef(false)
+  useEffect(() => {
+    if (d.loading || booted.current) return
+    booted.current = true
+    const lines = [
+      'Core systems online',
+      `Voice interface · ${prefs.lang === 'nb-NO' ? 'Norwegian' : 'English'}`,
+      d.claude.ready ? `Neural link · ${d.claude.activeModel}` : 'Neural link · no key (Settings)',
+      `YouTube feed · ${d.yt.live ? 'live' : 'demo'}`,
+      `Comms · ${d.mail.unread} unread`,
+    ]
+    lines.forEach((l, i) => setTimeout(() => add(l, i === 0), 500 + i * 380))
+  }, [d.loading]) // eslint-disable-line react-hooks/exhaustive-deps
+  const prev = useRef(j.phase)
+  useEffect(() => {
+    if (prev.current === j.phase) return
+    prev.current = j.phase
+    const m: Record<string, string> = { listening: 'Audio input open', thinking: 'Query received · processing', answering: 'Response streaming', speaking: 'Voice output', done: 'Response delivered', error: 'Fault · see message' }
+    if (m[j.phase]) add(m[j.phase], j.phase === 'error')
+  }, [j.phase]) // eslint-disable-line react-hooks/exhaustive-deps
+  return log
+}
+
+function Boot() {
+  const [show, setShow] = useState(true)
+  useEffect(() => { const t = setTimeout(() => setShow(false), 2300); return () => clearTimeout(t) }, [])
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div exit={{ opacity: 0 }} transition={{ duration: 0.6 }} className="pointer-events-none absolute inset-x-0 bottom-[30%] z-10 flex justify-center lg:bottom-[24%]">
+          <div className="text-center">
+            <motion.div initial={{ opacity: 0, letterSpacing: '0.2em' }} animate={{ opacity: 1, letterSpacing: '0.6em' }} transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
+              className="font-mono text-[12px] uppercase text-[#ffcf94] [text-shadow:0_0_14px_rgba(255,160,60,.8)]">Initializing</motion.div>
+            <div className="mx-auto mt-3 h-px w-48 overflow-hidden bg-[#ffb45a]/15">
+              <motion.div initial={{ x: '-100%' }} animate={{ x: '0%' }} transition={{ duration: 1.9, ease: 'easeInOut' }} className="h-full w-full bg-gradient-to-r from-transparent via-[#ffd29a] to-[#ffb45a]" />
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
 const STATUS: Record<string, string> = { idle: 'Standing by', done: 'Standing by', listening: 'Listening', thinking: 'Processing', answering: 'Responding', speaking: 'Speaking', error: 'Attention' }
 
 export function JarvisHQ({ back, goSettings }: { back: () => void; goSettings: () => void }) {
@@ -53,6 +111,7 @@ export function JarvisHQ({ back, goSettings }: { back: () => void; goSettings: (
   const next = d.events.filter((e) => e.day >= today).slice(0, 4)
   const nyse = marketOpen('America/New_York', 570, 960)
   const stocks = d.stocks.list.slice(0, 5)
+  const log = useSystemLog()
 
   useEffect(() => { if (j.typing) setTyping(true) }, [j.typing])
   useEffect(() => {
@@ -69,10 +128,13 @@ export function JarvisHQ({ back, goSettings }: { back: () => void; goSettings: (
     <div className="fixed inset-0 z-30 overflow-hidden text-white">
       <Starfield />
 
-      {/* the sphere */}
-      <div className="absolute inset-x-0 top-[8%] h-[62%] lg:top-[-5%] lg:h-[88%]">
+      {/* the sphere, with the HUD rings drawn on top at the same size */}
+      <div className="absolute inset-x-0 top-[9%] h-[60%] lg:top-[-2%] lg:h-[77%]">
         <JarvisSphere onClick={() => jarvisBus.talk()} />
+        <HudRings className="absolute inset-0 h-full w-full" />
       </div>
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(0,0,0,.55)_100%)]" />
+      <Boot />
 
       {/* top bar */}
       <div className="absolute inset-x-0 top-0 flex items-start gap-3 p-4 pt-[max(16px,env(safe-area-inset-top))] lg:p-7">
@@ -97,7 +159,7 @@ export function JarvisHQ({ back, goSettings }: { back: () => void; goSettings: (
         <Panel title="Channel · Bet You Can't" delay={0.2}>
           <div className="flex items-end justify-between">
             <div>
-              <div className="font-mono text-[30px] font-light leading-none text-[#ffe2b8]">{fmt(d.yt.subs ?? 0)}</div>
+              <div className="font-mono text-[30px] font-light leading-none text-[#ffe2b8] [text-shadow:0_0_18px_rgba(255,160,60,.35)]"><AnimatedNumber value={d.yt.subs ?? 0} format={(n) => fmt(Math.round(n))} /></div>
               <div className="mt-1 text-[11px] text-white/45">subscribers{!d.yt.live && ' · demo'}</div>
             </div>
             {d.yt.change.subs != null && <div className="font-mono text-[12px] text-[#ffb45a]">{d.yt.change.subs >= 0 ? '▲' : '▼'} {fmt(Math.abs(d.yt.change.subs), 1)}%</div>}
@@ -106,13 +168,25 @@ export function JarvisHQ({ back, goSettings }: { back: () => void; goSettings: (
           <div className="mt-1 flex justify-between font-mono text-[11px] text-white/50"><span>{compact(d.yt.views28)} views · 28d</span><span>{fmt(d.yt.watchHours28)} h</span></div>
         </Panel>
         <Panel title="Comms" delay={0.3}>
-          <div className="font-mono text-[26px] font-light leading-none text-[#ffe2b8]">{d.mail.unread}<span className="ml-2 text-[11px] tracking-normal text-white/45">unread{!d.mail.live && ' · demo'}</span></div>
+          <div className="font-mono text-[26px] font-light leading-none text-[#ffe2b8]"><AnimatedNumber value={d.mail.unread} format={(n) => String(Math.round(n))} /><span className="ml-2 text-[11px] tracking-normal text-white/45">unread{!d.mail.live && ' · demo'}</span></div>
           <div className="mt-2.5 space-y-1.5">
             {d.mail.list.slice(0, 3).map((m) => (
               <div key={m.id} className="truncate text-[12px] text-white/70"><span className="text-[#ffb45a]/80">{m.from}</span> · {m.subject}</div>
             ))}
           </div>
         </Panel>
+      </div>
+      <div className="absolute bottom-7 left-7 hidden w-[270px] xl:block">
+        <div className="mb-1.5 font-mono text-[9.5px] uppercase tracking-[0.3em] text-[#ffb45a]/55">System log</div>
+        <div className="space-y-0.5 font-mono text-[10.5px]">
+          <AnimatePresence initial={false}>
+            {log.map((l) => (
+              <motion.div key={l.id} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex gap-2.5">
+                <span className="text-white/30">{l.t}</span><span className={l.hot ? 'text-[#ffd29a]' : 'text-white/55'}>{l.text}</span>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
       </div>
       <div className="absolute right-7 top-1/2 hidden w-[270px] -translate-y-1/2 space-y-4 lg:block">
         <Panel title="Schedule" delay={0.25}>
@@ -154,8 +228,9 @@ export function JarvisHQ({ back, goSettings }: { back: () => void; goSettings: (
         <div className="mb-3 min-h-[64px] w-full max-w-[680px] text-center">
           <AnimatePresence mode="wait">
             <motion.div key={j.phase + (j.error ? 'e' : '')} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}
-              className="font-mono text-[10.5px] uppercase tracking-[0.3em] text-[#ffb45a]/80">{STATUS[j.phase]}{j.phase === 'thinking' && '…'}</motion.div>
+              className="inline-flex items-center gap-2.5 font-mono text-[10.5px] uppercase tracking-[0.3em] text-[#ffcf94]"><span className={`h-1.5 w-1.5 rounded-full ${busy ? 'animate-pulse bg-[#ffe2b8] shadow-[0_0_10px_#ffd29a]' : 'bg-[#ffb45a]/70'}`} />{STATUS[j.phase]}{j.phase === 'thinking' && '…'}</motion.div>
           </AnimatePresence>
+          <div className="mx-auto mt-1.5 h-px w-40 overflow-hidden bg-[#ffb45a]/10"><div className={`hud-bar h-full w-1/3 bg-gradient-to-r from-transparent via-[#ffd29a] to-transparent ${busy ? 'hud-bar-fast' : ''}`} /></div>
           {j.heard && <div className="mt-2 text-[13px] text-white/50">“{j.heard}”</div>}
           {j.error ? <div className="mt-1.5 text-[13.5px] text-rose-200">{j.error}{!d.claude.ready && <> <button onClick={goSettings} className="underline">Open Settings</button></>}</div>
             : j.answer ? <div className="scroll-area mx-auto mt-1.5 max-h-[22vh] overflow-y-auto text-[15px] leading-relaxed text-[#fff1dc] [text-shadow:0_1px_12px_#000,0_0_2px_#000] lg:text-[16px]">{plain(j.answer)}</div>
@@ -163,7 +238,7 @@ export function JarvisHQ({ back, goSettings }: { back: () => void; goSettings: (
         </div>
         <div className="flex w-full max-w-[560px] items-center gap-2.5">
           {typing ? (
-            <form onSubmit={send} className="flex flex-1 items-center gap-2 rounded-full border border-[#ffb45a]/25 bg-black/40 py-1.5 pl-4 pr-1.5 backdrop-blur-md">
+            <form onSubmit={send} className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[#ffb45a]/25 bg-black/40 py-1.5 pl-4 pr-1.5 backdrop-blur-md">
               <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Ask ${d.claude.name || 'JARVIS'}…`} className="min-w-0 flex-1 bg-transparent text-[14px] text-white outline-none placeholder:text-white/35" />
               <button disabled={!q.trim()} className="grid h-9 w-9 place-items-center rounded-full bg-[#ffb45a] text-black disabled:opacity-40"><Send size={15} /></button>
             </form>

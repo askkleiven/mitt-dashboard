@@ -115,3 +115,13 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 @media (max-width: 1023px) {
   input:not([type=range]):not([type=checkbox]):not([type=file]), textarea, select { font-size: 16px !important; }
 }
+
+/* JARVIS HQ: light sweep over HUD panels and the status bar */
+.hud-scan > span { position: absolute; inset: -40% auto -40% -60%; width: 45%; transform: skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255,190,110,.07), transparent); animation: hud-scan 7s ease-in-out infinite; }
+.hud:nth-child(2) .hud-scan > span { animation-delay: 2.3s; }
+@keyframes hud-scan { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+.hud-bar { animation: hud-bar 2.6s ease-in-out infinite; }
+.hud-bar-fast { animation-duration: 0.9s; }
+@keyframes hud-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+@media (prefers-reduced-motion: reduce) { .hud-scan > span, .hud-bar { animation: none; } }
