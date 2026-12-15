@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildSnapshot, useDash } from '../lib/data'
 import { oneDriveSnapshot, useOneDrive } from '../lib/onedrive'
 import { useUI } from '../lib/ui'
+import { jarvisBus } from '../lib/jarvisBus'
 import { pickVoice, setVoicePref, SpeechRec, speechText, useVoicePrefs, useVoices } from '../lib/voice'
 
 type Phase = 'idle' | 'listening' | 'thinking' | 'answering' | 'speaking' | 'done' | 'error'
@@ -22,7 +23,7 @@ function Waves({ on, color = '#fb7185', small }: { on: boolean; color?: string; 
   )
 }
 
-export function VoiceAsk({ goSettings }: { goSettings: () => void }) {
+export function VoiceAsk({ goSettings, hidden = false }: { goSettings: () => void; hidden?: boolean }) {
   const d = useDash(), od = useOneDrive()
   const prefs = useVoicePrefs()
   const voices = useVoices()
@@ -51,7 +52,8 @@ export function VoiceAsk({ goSettings }: { goSettings: () => void }) {
     if (v) { u.voice = v; u.lang = v.lang } else u.lang = prefs.lang
     u.rate = prefs.rate
     spoken.current++
-    u.onstart = () => setPhase('speaking')
+    u.onstart = () => { setPhase('speaking'); jarvisBus.word() }
+    u.onboundary = () => jarvisBus.word()
     u.onend = u.onerror = () => { spoken.current = Math.max(0, spoken.current - 1); if (spoken.current === 0 && !abort.current) setPhase((p) => (p === 'speaking' ? 'done' : p)) }
     speechSynthesis.speak(u)
   }, [prefs, voices])
@@ -146,6 +148,21 @@ export function VoiceAsk({ goSettings }: { goSettings: () => void }) {
   const start = () => { openJarvis(); if (ready && !typing && SpeechRec) setTimeout(listen, 150) }
   const reset = () => { conv.current = crypto.randomUUID(); setHistory([]); setHeard(''); setAnswer(''); setErr(''); setPhase('idle') }
 
+  // share the voice state with other views (JARVIS HQ), and let them start/stop/ask
+  useEffect(() => { jarvisBus.set({ phase, heard, answer, error: err, typing }) }, [phase, heard, answer, err, typing])
+  useEffect(() => {
+    const talk = () => {
+      if (phase === 'listening') { try { rec.current?.stop() } catch { /* ignore */ } return }
+      if (phase === 'thinking' || phase === 'answering' || phase === 'speaking') { stopAll(); return }
+      if (!ready) { setErr(`${name} needs a Gemini or Claude key first (Settings → JARVIS).`); setPhase('error'); return }
+      if (SpeechRec && !typing) listen(); else setTyping(true)
+    }
+    const askEv = (e: Event) => { const t = String((e as CustomEvent).detail || ''); if (t.trim()) ask(t) }
+    const stopEv = () => stopAll()
+    window.addEventListener('jarvis-talk', talk); window.addEventListener('jarvis-ask', askEv); window.addEventListener('jarvis-stop', stopEv)
+    return () => { window.removeEventListener('jarvis-talk', talk); window.removeEventListener('jarvis-ask', askEv); window.removeEventListener('jarvis-stop', stopEv) }
+  })
+
   const lastAsk = useRef(0)
   useEffect(() => {
     if (open && jarvisAsk && jarvisAsk.n !== lastAsk.current) { lastAsk.current = jarvisAsk.n; setTyping(true); ask(jarvisAsk.text) }
@@ -153,6 +170,7 @@ export function VoiceAsk({ goSettings }: { goSettings: () => void }) {
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j' && hidden) { e.preventDefault(); jarvisBus.talk(); return }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); if (!open) start(); else if (phase === 'listening') rec.current?.stop(); else listen() }
       if (e.key === 'Escape' && open) close()
     }
@@ -161,6 +179,8 @@ export function VoiceAsk({ goSettings }: { goSettings: () => void }) {
 
   const busy = phase === 'listening' || phase === 'thinking' || phase === 'answering' || phase === 'speaking'
   const status = { idle: typing ? 'Type your question' : 'Press the mic and ask anything', listening: 'Listening…', thinking: `${name} is thinking…`, answering: `${name} is answering…`, speaking: `${name} is speaking`, done: 'Ask a follow-up', error: 'Something went wrong' }[phase]
+
+  if (hidden) return null
 
   return (
     <>

@@ -1,5 +1,5 @@
 {
-  "version": 12,
-  "name": "Versjon 12",
-  "notes": "- Google-innloggingen viser nå hva som skjer: venter, ferdig eller hva som gikk galt\n- Viser hvilken Google-konto som er logget inn\n- Nye knapper: «Switch account» og «Disconnect»\n- Lenke for å åpne Google-innloggingen igjen hvis fanen er skjult\n- Innlogging fra en eldre fane virker også"
+  "version": 13,
+  "name": "Versjon 13",
+  "notes": "- Nytt dashboard: JARVIS HQ, med en glødende JARVIS-kule i midten og stjernehimmel rundt\n- Kula lytter, tenker og pulserer når JARVIS snakker\n- Åpne den med «JARVIS HQ» oppe til høyre (eller i menyen). Appen husker hvilket dashboard du brukte sist\n- Mellomrom = snakk, Esc = tilbake"
 }

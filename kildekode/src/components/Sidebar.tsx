@@ -4,14 +4,16 @@ import { useState, type ReactNode } from 'react'
 import { useDash } from '../lib/data'
 import { useTheme } from '../lib/theme'
 import { useUI } from '../lib/ui'
+import { JarvisOrb } from './Orb'
 import { WEB } from '../lib/env'
 import { AnimatePresence } from 'framer-motion'
 import { MoreHorizontal, X } from 'lucide-react'
 
-export type Page = 'dashboard' | 'analytics' | 'schedule' | 'markets' | 'finance' | 'media' | 'inbox' | 'onedrive' | 'activity' | 'settings' | 'notifications'
+export type Page = 'jarvis' | 'dashboard' | 'analytics' | 'schedule' | 'markets' | 'finance' | 'media' | 'inbox' | 'onedrive' | 'activity' | 'settings' | 'notifications'
 
 const MAIN: { id: Page; label: string; icon: ReactNode }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
+  { id: 'jarvis', label: 'JARVIS HQ', icon: <JarvisOrb size={18} /> },
   { id: 'analytics', label: 'Analytics', icon: <BarChart3 size={18} /> },
   { id: 'schedule', label: 'Schedule', icon: <CalendarDays size={18} /> },
   { id: 'markets', label: 'Markets', icon: <CandlestickChart size={18} /> },

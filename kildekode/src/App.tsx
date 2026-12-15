@@ -18,6 +18,7 @@ import { OneDriveProvider } from './lib/onedrive'
 import { OneDrivePage } from './pages/OneDrive'
 import { VoiceAsk } from './components/VoiceAsk'
 import { UpdatePill } from './components/Update'
+import { JarvisHQ } from './pages/JarvisHQ'
 
 function Background() {
   const { tint } = useTheme()
@@ -59,6 +60,10 @@ function TopBar({ page, go }: { page: Page; go: (p: Page) => void }) {
       </div>
       <div className="ml-auto flex gap-2.5 max-sm:hidden">
         <UpdatePill />
+        <motion.button whileTap={{ scale: 0.95 }} onClick={() => go('jarvis')}
+          className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-gradient-to-r from-amber-400/20 to-orange-500/20 px-4 py-2 text-[13px] font-semibold text-amber-100 shadow-[0_0_24px_-8px_rgba(251,146,60,.8)] hover:from-amber-400/30 hover:to-orange-500/30">
+          <span className="h-3.5 w-3.5 rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff3d6,#ffb45a_50%,#c2410c)] shadow-[0_0_10px_#fb923c]" />JARVIS HQ
+        </motion.button>
         <motion.button whileTap={{ scale: 0.95 }} onClick={async () => { setSpin(true); await d.actions.refresh().catch(() => {}); setTimeout(() => setSpin(false), 1200) }}
           className="glass inline-flex items-center gap-2 !rounded-full px-4 py-2 text-[13px] font-medium hover:bg-white/10">
           <motion.span animate={spin ? { rotate: 360 } : { rotate: 0 }} transition={spin ? { repeat: Infinity, duration: 0.8, ease: 'linear' } : { duration: 0 }}><RefreshCw size={15} /></motion.span>Refresh
@@ -81,11 +86,18 @@ function Skeleton() {
 
 export default function App() {
   const d = useDash()
-  const [page, setPage] = useState<Page>(() => (location.hash.slice(1) as Page) || 'dashboard')
-  useEffect(() => { history.replaceState(null, '', '#' + page) }, [page])
+  // the app opens in the dashboard you used last (normal or JARVIS HQ)
+  const [page, setPage] = useState<Page>(() => (location.hash.slice(1) as Page) || (localStorage.getItem('gd.mode') === 'jarvis' ? 'jarvis' : 'dashboard'))
+  useEffect(() => { history.replaceState(null, '', '#' + page); localStorage.setItem('gd.mode', page === 'jarvis' ? 'jarvis' : 'normal') }, [page])
   const go = (p: Page) => { setPage(p); document.getElementById('main')?.scrollTo({ top: 0 }) }
+  if (page === 'jarvis') return (
+    <OneDriveProvider>
+      <JarvisHQ back={() => go('dashboard')} goSettings={() => go('settings')} />
+      <VoiceAsk hidden goSettings={() => go('settings')} />
+    </OneDriveProvider>
+  )
   const view = {
-    dashboard: <Dashboard go={go} />, analytics: <Analytics />, schedule: <Schedule />, markets: <Markets />, finance: <Finance />,
+    jarvis: null, dashboard: <Dashboard go={go} />, analytics: <Analytics />, schedule: <Schedule />, markets: <Markets />, finance: <Finance />,
     media: <Media />, inbox: <InboxPage />, onedrive: <OneDrivePage />, activity: <ActivityPage />, settings: <Settings />, notifications: <Notifications go={go} />,
   }[page]
   return (
